@@ -1,0 +1,23 @@
+{
+  "features": [
+    "temperature",
+    "humidity",
+    "illumination",
+    "outside_temperature",
+    "outside_humidity"
+  ],
+  "class_names": [
+    "open vent",
+    "close vent",
+    "open shade",
+    "close shade",
+    "water needed"
+  ],
+  "thresholds": {
+    "high_temp": 28.0,
+    "low_temp": 18.0,
+    "high_light": 75.0,
+    "low_light": 25.0,
+    "dry_humidity": 45.0
+  }
+}

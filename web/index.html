@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A.C.R.E.</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+
+<body>
+  <main class="container">
+    <header>
+      <h1>A.C.R.E.</h1>
+    </header>
+
+    <section class="cards" id="cards">
+      <article class="card">
+        <h3>Temp</h3>
+        <p id="tempCard">--</p>
+      </article>
+      <article class="card">
+        <h3>Humidity</h3>
+        <p id="humidityCard">--</p>
+      </article>
+      <article class="card">
+        <h3>Light</h3>
+        <p id="lightCard">--</p>
+      </article>
+      <article class="card">
+        <h3>Mode</h3>
+        <p id="modeCard">online</p>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2>Actuators</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>Vent</h3>
+          <p id="ventStateCard">closed</p>
+          <div class="row" style="margin-top:8px;">
+            <button id="openVentBtn" style="font-size:0.8em;">Open</button>
+            <button id="closeVentBtn" style="font-size:0.8em;">Close</button>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Shade</h3>
+          <p id="shadeStateCard">open</p>
+          <div class="row" style="margin-top:8px;">
+            <button id="openShadeBtn" style="font-size:0.8em;">Open</button>
+            <button id="closeShadeBtn" style="font-size:0.8em;">Close</button>
+          </div>
+        </article>
+        <article class="card">
+          <h3>💧 Water</h3>
+          <p id="waterCard">0 ml</p>
+          <p style="font-size:0.7em;color:#888;">Agent recommended</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Weather</h2>
+      <div class="cards" id="weatherCards">
+        <article class="card">
+          <h3>Outside Temp</h3>
+          <p id="wTempCard">--</p>
+        </article>
+        <article class="card">
+          <h3>Outside Humidity</h3>
+          <p id="wHumidCard">--</p>
+        </article>
+        <article class="card">
+          <h3>Cloud Cover</h3>
+          <p id="wCloudCard">--</p>
+        </article>
+        <article class="card">
+          <h3>Rain Probability (3h)</h3>
+          <p id="wPrecipCard">--</p>
+        </article>
+      </div>
+      <p id="weatherSource" style="font-size:0.85em;color:#777;">Source: --</p>
+    </section>
+
+    <section class="panel">
+      <h2>Controls</h2>
+      <div class="row">
+        <label for="modeSelect">Mode</label>
+        <select id="modeSelect">
+          <option value="online">Online</option>
+          <option value="local">Local Model</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label>Weather Latitude</label>
+        <input id="latInput" type="number" step="0.001" />
+        <label>Longitude</label>
+        <input id="lonInput" type="number" step="0.001" />
+        <button id="geolocateBtn">Use My Location</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Agent</h2>
+      <div class="row">
+        <button id="recommendBtn">Ask Agent</button>
+      </div>
+      <div id="agentOutput" class="agent-output">
+        <p class="agent-empty">No recommendation yet.</p>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Agent Logs</h2>
+      <div id="agentLogsContainer" style="overflow-x: auto;">
+        <p class="agent-empty">Loading...</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Sensor Readings</h2>
+      <div id="sensorLogsContainer" style="overflow-x: auto;">
+        <p class="agent-empty">Loading...</p>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
