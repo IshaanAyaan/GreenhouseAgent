@@ -22,7 +22,7 @@ def guess_port() -> Optional[str]:
 
 def post_json(url: str, payload: Dict[str, Any]) -> None:
     try:
-        requests.post(url, json=payload, timeout=5)
+        requests.post(url, json=payload, timeout=20)
     except requests.RequestException as exc:
         print(f"[relay] post failed -> {url}: {exc}")
 
@@ -48,7 +48,7 @@ def run_relay(port: str, baud: int, server_url: str) -> None:
 
     while True:
         try:
-            with serial.Serial(port, baud, timeout=0.5) as ser:
+            with serial.Serial(port, baud, timeout=5) as ser:
                 print("[relay] serial connected")
                 last_command_poll = 0.0
 

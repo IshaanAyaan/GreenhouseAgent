@@ -7,11 +7,11 @@ from typing import Any, Dict, List, Optional
 
 import uvicorn
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from supabase import create_client
+from supabase import create_client, Client
 
 from prompt import build_recommendation
 from rf_recommendation import predict_recommendation
@@ -32,7 +32,7 @@ READINGS_LOG_PATH = BASE_DIR / "readings.ndjson"
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
-supabase = None
+supabase: Optional[Client] = None
 if SUPABASE_URL and SUPABASE_KEY:
     try:
         supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
@@ -42,14 +42,15 @@ if SUPABASE_URL and SUPABASE_KEY:
 
 
 class SensorReading(BaseModel):
-    timestamp: str = None
+    type: str = "reading"
+    timestamp: Optional[str] = None
     temperature_c: float
-    humidity_pct: float # humidity percentage
+    humidity_pct: float
     light_pct: float
 
 
 class ControlRequest(BaseModel):
-    mode: Optional[str] = None # online or local
+    mode: Optional[str] = None
     latitude: float
     longitude: float
 
@@ -69,7 +70,6 @@ class ActuatorRequest(BaseModel):
 
 
 def now_iso() -> str:
-    # Format time: yyyy-mm-ddHH:MM:SSZ
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
@@ -85,9 +85,6 @@ def normalize_agent_command(raw: Any) -> Optional[str]:
 
 
 def normalize_local_recommendation(raw: Dict[str, Any], actuator_states: Dict[str, str]) -> Dict[str, Any]:
-    # Makes commands consistent and applies the command to the vent
-    # Model was outputting "water needed" instead of "water"
-    # This also fixes redundent commands like "open vent" when the vent is already open
     raw_command = str(raw.get("command", ""))
     raw_command = " ".join(raw_command.split())
 
@@ -117,46 +114,6 @@ def normalize_local_recommendation(raw: Dict[str, Any], actuator_states: Dict[st
         "risks": str(raw.get("risks")),
         "confidence": confidence,
     }
-
-
-def apply_actuator_state(store: Dict[str, Any], command: str) -> None:
-    if command == "open vent":
-        store["actuator_states"]["vent"] = "open"
-    elif command == "close vent":
-        store["actuator_states"]["vent"] = "closed"
-    elif command == "open shade":
-        store["actuator_states"]["shade"] = "open"
-    elif command == "close shade":
-        store["actuator_states"]["shade"] = "closed"
-
-
-def enqueue_command(store: Dict[str, Any], command: Optional[str]) -> bool:
-    if not command or command == "none":
-        return False
-
-    pending_commands = store.get("pending_commands")
-    if not isinstance(pending_commands, list):
-        pending_commands = []
-        store["pending_commands"] = pending_commands
-
-    pending_commands.append(command)
-    store["latest_motor_command"] = {
-        "command": command,
-        "timestamp": now_iso(),
-    }
-    apply_actuator_state(store, command)
-    return True
-
-
-def apply_recommendation_to_store(store: Dict[str, Any], recommendation: Dict[str, Any]) -> None:
-    store["latest_recommendation"] = recommendation
-
-    store["water_recommended_ml"] = int(recommendation.get("water_ml", 0))
-
-    vent_cmd = normalize_agent_command(recommendation.get("vent_command"))
-    shade_cmd = normalize_agent_command(recommendation.get("shade_command"))
-    enqueue_command(store, vent_cmd)
-    enqueue_command(store, shade_cmd)
 
 
 def create_default_state() -> Dict[str, Any]:
@@ -207,7 +164,7 @@ def build_status(app: FastAPI) -> Dict[str, Any]:
         "latestReading": latest_reading,
         "latestRecommendation": store.get("latest_recommendation"),
         "latestMotorCommand": store.get("latest_motor_command"),
-        "actuatorStates": store.get("actuator_states"),
+        "actuatorStates": store.get("actuator_states", {"vent": "closed", "shade": "open"}),
         "waterRecommendedMl": store.get("water_recommended_ml", 0),
         "weather": fetch_weather_data(store),
     }
@@ -279,6 +236,8 @@ async def control(req: ControlRequest) -> Dict[str, Any]:
     store = app.state.store
 
     if req.mode:
+        if req.mode not in {"online", "local"}:
+            raise HTTPException(status_code=400, detail="mode must be 'online' or 'local'")
         store["mode"] = req.mode
 
     if req.latitude is not None:
@@ -329,7 +288,40 @@ async def agent_recommend() -> Dict[str, Any]:
             model=OPENAI_MODEL,
         )
 
-    apply_recommendation_to_store(store, recommendation)
+    store["latest_recommendation"] = recommendation
+    
+    vent_cmd = normalize_agent_command(recommendation.get("vent_command"))
+    shade_cmd = normalize_agent_command(recommendation.get("shade_command"))
+
+    # Track water recommendation
+    store["water_recommended_ml"] = int(recommendation.get("water_ml", 0))
+
+    if "pending_commands" not in store:
+        store["pending_commands"] = []
+
+    # Queue vent command
+    if vent_cmd:
+        store["pending_commands"].append(vent_cmd)
+        store["latest_motor_command"] = {
+            "command": vent_cmd,
+            "timestamp": now_iso(),
+        }
+        if vent_cmd == "open vent":
+            store["actuator_states"]["vent"] = "open"
+        elif vent_cmd == "close vent":
+            store["actuator_states"]["vent"] = "closed"
+
+    # Queue shade command
+    if shade_cmd:
+        store["pending_commands"].append(shade_cmd)
+        store["latest_motor_command"] = {
+            "command": shade_cmd,
+            "timestamp": now_iso(),
+        }
+        if shade_cmd == "open shade":
+            store["actuator_states"]["shade"] = "open"
+        elif shade_cmd == "close shade":
+            store["actuator_states"]["shade"] = "closed"
 
     if supabase:
         try:
@@ -360,6 +352,7 @@ async def relay_command() -> Dict[str, Optional[str]]:
     if commands:
         command = commands.pop(0)
     else:
+        # Fallback to check pending_command just in case of old state
         command = store.get("pending_command")
         store["pending_command"] = None
     return {"command": command}
@@ -371,19 +364,32 @@ async def actuator_control(req: ActuatorRequest) -> Dict[str, Any]:
     if not command:
         return {"ok": False, "error": f"Unknown command: {req.command}"}
 
-    if not enqueue_command(store, command):
-        return {"ok": True, "command": command}
+    if "pending_commands" not in store:
+        store["pending_commands"] = []
+    
+    store["pending_commands"].append(command)
+    store["latest_motor_command"] = {
+        "command": command,
+        "timestamp": now_iso(),
+    }
+
+    if command == "open vent":
+        store["actuator_states"]["vent"] = "open"
+    elif command == "close vent":
+        store["actuator_states"]["vent"] = "closed"
+    elif command == "open shade":
+        store["actuator_states"]["shade"] = "open"
+    elif command == "close shade":
+        store["actuator_states"]["shade"] = "closed"
 
     await broadcast_status(app)
     return {"ok": True, "command": command}
 
 @app.get("/api/stream")
 async def stream(request: Request) -> StreamingResponse:
-    # Streaming endpoint
     queue = asyncio.Queue(maxsize=10)
     app.state.store["subscribers"].append(queue)
 
-    # While client is connected, keep the connection open and send updates
     async def gen():
         try:
             yield f"data: {json.dumps(build_status(app))}\n\n"
@@ -403,7 +409,6 @@ async def stream(request: Request) -> StreamingResponse:
 
 @app.get("/api/logs")
 async def get_logs() -> Dict[str, Any]:
-    # Stores logs in supabase
     if not supabase:
         return {"sensor_readings": [], "agent_logs": []}
     

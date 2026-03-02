@@ -1,14 +1,5 @@
 #include <DHT.h>
 
-// Bare-minimum sensor test sketch.
-// Open Serial Monitor at 115200 baud to see values every 2 seconds.
-//
-// Wiring:
-//   DHT11  DATA  -> D2  (+ 10k pull-up to 5V recommended)
-//   Photoresistor -> A0  (voltage divider with 10k to GND)
-//   Soil temperature sensor -> A1
-//   Soil moisture sensor -> A2
-
 #define DHTPIN 2
 #define DHTTYPE DHT11
 #define LDR_PIN A0
