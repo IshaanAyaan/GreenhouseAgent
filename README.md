@@ -1,47 +1,78 @@
-# AI Greenhouse Blueprint
+# GreenhouseAgent
 
-A compact greenhouse controller that reads sensors from an Arduino, stores readings, serves a small dashboard, and provides an AI-based recommendation engine. It supports both OpenAI-powered recommendations and a local Random Forest model for offline use.
+GreenhouseAgent is a greenhouse monitoring and control stack that combines Arduino sensor ingestion, a FastAPI control service, a lightweight dashboard, and model-driven recommendations.
 
-## What it does
+It keeps the operating loop in one place. Read sensor data. Pull weather context. Suggest or issue control actions. Keep an operator-visible log of what happened.
 
-- Reads temperature, humidity and light from an Arduino (DHT + analog light sensor) via serial.
-- A Python FastAPI server ingests the sensor stream, stores data, and serves a simple dashboard located at `web/`.
-- An AI agent (OpenAI or a local Random Forest) can recommend actions like opening vents, moving shades, or watering.
+![Greenhouse architecture](./docs/architecture.svg)
 
-## Quick start
+## System
 
-1. Flash the Arduino sketch in `arduino/greenhouse_uno/greenhouse_uno.ino` to your board.
-2. Create a `.env` file in the project root with the required keys (example below).
-3. Install Python dependencies and start the server and the serial relay.
+- Arduino firmware reads temperature, humidity, and light
+- `server/serial_relay.py` bridges the serial stream into the API
+- `server/main.py` tracks live state, weather context, and actuator commands
+- `web/` provides the operator dashboard
+- Online mode uses an OpenAI prompt path and local mode falls back to a Random Forest model
 
-Example `.env`:
+## Project structure
 
+- `arduino/` firmware for the sensor and actuator loop
+- `server/main.py` API server and greenhouse state manager
+- `server/serial_relay.py` serial bridge between the Arduino and the API
+- `server/rf_recommendation.py` offline recommendation path
+- `web/` dashboard for readings, actuator state, weather, and recommendations
+- `data/` sample readings and the shipped local model artifact
+
+## Setup
+
+1. Install dependencies
+
+```bash
+python3 -m pip install -r requirements.txt
 ```
+
+2. Flash `arduino/greenhouse_uno/greenhouse_uno.ino` to the Arduino
+
+3. Create a `.env` file with the keys below
+
+```bash
 OPENAI_API_KEY=sk-...
 SUPABASE_URL=https://...
 SUPABASE_KEY=...
 SERIAL_PORT=/dev/ttyUSB0
 ```
 
-Install and run:
+4. Start the API server
 
 ```bash
-python -m pip install -r requirements.txt
-python server/main.py
-python server/serial_relay.py
+python3 server/main.py
 ```
 
-Open the dashboard at `http://localhost:8000/static/`.
+5. Start the serial relay
+
+```bash
+python3 server/serial_relay.py
+```
+
+6. Open `http://127.0.0.1:8000`
+
+## Recommendation flow
+
+- A live reading becomes the current greenhouse state
+- Weather data is fetched for the configured coordinates
+- Online mode builds a recommendation from sensor state and forecast context
+- Local mode uses `data/rf_model.joblib` for offline fallback
+- Commands are normalized before they are sent to the actuator queue
 
 ## Hardware
 
-- Arduino Uno (or compatible)
-- DHT temperature/humidity sensor
-- Analog light sensor (photoresistor)
-- 2× servo motors for vent and shade
+- Arduino Uno or compatible board
+- DHT temperature and humidity sensor
+- Analog light sensor
+- Two servos for vent and shade control
 
-## Notes
+## Limitations
 
-- Make sure the serial port is free when flashing firmware — don't run `serial_relay.py` during upload.
-- A local model is included at `data/rf_model.joblib`; training scripts are in `data/train_random_forest.py`.
-- The dashboard is intentionally simple and easy to customize.
+- This is a single-greenhouse prototype
+- Operator review still matters for watering and hardware safety
+- The default weather coordinates point to Boston until changed in the dashboard

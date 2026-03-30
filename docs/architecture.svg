@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="420" viewBox="0 0 980 420" fill="none">
+  <rect width="980" height="420" rx="28" fill="#F4FBF4"/>
+  <rect x="44" y="86" width="192" height="112" rx="18" fill="#FFFFFF" stroke="#CFE3D4"/>
+  <text x="66" y="126" fill="#1D2B21" font-family="Arial, sans-serif" font-size="28" font-weight="700">Arduino</text>
+  <text x="66" y="156" fill="#5D6F64" font-family="Arial, sans-serif" font-size="18">Sensors and servos</text>
+
+  <rect x="286" y="86" width="194" height="112" rx="18" fill="#FFFFFF" stroke="#CFE3D4"/>
+  <text x="308" y="126" fill="#1D2B21" font-family="Arial, sans-serif" font-size="28" font-weight="700">Serial Relay</text>
+  <text x="308" y="156" fill="#5D6F64" font-family="Arial, sans-serif" font-size="18">Bridges readings and commands</text>
+
+  <rect x="530" y="56" width="200" height="172" rx="18" fill="#FFFFFF" stroke="#CFE3D4"/>
+  <text x="552" y="96" fill="#1D2B21" font-family="Arial, sans-serif" font-size="28" font-weight="700">FastAPI Service</text>
+  <text x="552" y="126" fill="#5D6F64" font-family="Arial, sans-serif" font-size="18">State store</text>
+  <text x="552" y="152" fill="#5D6F64" font-family="Arial, sans-serif" font-size="18">Weather lookup</text>
+  <text x="552" y="178" fill="#5D6F64" font-family="Arial, sans-serif" font-size="18">Actuator queue</text>
+
+  <rect x="780" y="56" width="156" height="76" rx="18" fill="#FFFFFF" stroke="#CFE3D4"/>
+  <text x="802" y="102" fill="#1D2B21" font-family="Arial, sans-serif" font-size="25" font-weight="700">Web UI</text>
+
+  <rect x="780" y="152" width="156" height="76" rx="18" fill="#FFFFFF" stroke="#CFE3D4"/>
+  <text x="802" y="198" fill="#1D2B21" font-family="Arial, sans-serif" font-size="22" font-weight="700">Weather API</text>
+
+  <rect x="356" y="280" width="268" height="92" rx="18" fill="#F0F8F1" stroke="#CFE3D4"/>
+  <text x="382" y="320" fill="#2F6F4B" font-family="Arial, sans-serif" font-size="24" font-weight="700">Recommendation layer</text>
+  <text x="382" y="348" fill="#5D6F64" font-family="Arial, sans-serif" font-size="18">OpenAI online mode and Random Forest offline mode</text>
+
+  <path d="M236 142H286" stroke="#3F8F5F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M480 142H530" stroke="#3F8F5F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M730 94H780" stroke="#3F8F5F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M730 190H780" stroke="#3F8F5F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M630 228V280" stroke="#3F8F5F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M530 326H624" stroke="#3F8F5F" stroke-width="4" stroke-linecap="round"/>
+</svg>
